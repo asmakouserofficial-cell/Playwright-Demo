@@ -8,7 +8,7 @@ dotenv.config();
 const BASE_URL = process.env.BASE_URL || 'https://www.aircanada.com/';
 
 // Timeout values
-const DEFAULT_TIMEOUT = 60000;  // Reduced from 60000
+const DEFAULT_TIMEOUT = 60000;  
 const STEP_TIMEOUT = 70000;    // Reduced from 80000
 
 // use chromium | chrome | msedge | firefox | webkit
@@ -25,7 +25,7 @@ const browserOptions: Record<string, LaunchOptions> = {
       '--disable-features=IsolateOrigins,site-per-process',
       '--no-proxy-server'
     ],
-    slowMo: 20
+    slowMo: 10
   },
   msedge: {
     channel: 'msedge',

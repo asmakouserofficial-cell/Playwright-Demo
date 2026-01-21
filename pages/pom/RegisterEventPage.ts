@@ -47,7 +47,15 @@ export class RegisterEventPage extends BasePage {
   async fillAddress(addr: string) { await this.wrapper.fill(this.addressInput, addr); }
   async fillTelephone(phone: string) { await this.wrapper.fill(this.telephoneInput, phone); }
   async fillEventName(name: string) { await this.wrapper.fill(this.eventNameInput, name); }
-  async fillCity(city: string) { await this.wrapper.fill(this.cityInput, city); }
+  async fillCity(city: string) {
+    await this.wrapper.fill(this.cityInput, city);
+    // focus the city input, then press ArrowDown and Enter to pick an autocomplete suggestion
+    await this.wrapper.page.locator(this.cityInput).focus();
+    await this.wrapper.page.keyboard.press('ArrowDown');
+    console.log('Pressed ArrowDown on city input');
+    await this.wrapper.page.keyboard.press('Enter');
+    console.log('Pressed Enter on city input');
+  }
   async clickStartDate() { await this.wrapper.click(this.startDateInput); }
   async clickEndDate() { await this.wrapper.click(this.endDateInput); }
   async fillStartDate(dateStr: string) { await this.wrapper.fill(this.startDateInput, dateStr); }

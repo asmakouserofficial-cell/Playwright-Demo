@@ -11,6 +11,7 @@ interface TestStep {
     screenshot?: string;
     screenshotData?: string;
     comment?: string;
+    subSteps?: TestStep[];
 }
  
 interface VideoFile {
@@ -50,7 +51,7 @@ export class HTMLReporter {
     public setStartTime(time: Date): void {
         this.startTime = time;
     }
- 
+
     public setEndTime(time: Date): void {
         this.endTime = time;
     }
@@ -96,6 +97,10 @@ export class HTMLReporter {
         }
     }
  
+    public getSteps(): TestStep[] {
+        return this.steps;
+    }
+
     public addStep(
         stepName: string,
         status: string,
@@ -105,7 +110,7 @@ export class HTMLReporter {
         screenshotData?: string
     ): void {
         if (status === 'PASSED' || status === 'FAILED') {
-            this.steps.push({
+            const stepObj: TestStep = {
                 name: stepName,
                 status: status,
                 timestamp: new Date().toLocaleTimeString('en-US', { hour12: false }),
@@ -113,14 +118,22 @@ export class HTMLReporter {
                 value: value,
                 comment: comment || (status === 'FAILED' ? 'Step execution failed' : ''),
                 screenshotData: screenshotData
-            });
+            };
+            this.steps.push(stepObj);
+            // Removed setStepsRef call (not needed)
         }
     }
  
     private getOverallStatus(): string {
         return this.steps.some(step => step.status === 'FAILED') ? 'FAILED' : 'PASSED';
     }
- 
+
+    private getProcessedSteps(): TestStep[] {
+        // Get the sub-step reporter to process steps
+        const { enhanceStepsWithSubSteps } = require('./reporter-integration');
+        return enhanceStepsWithSubSteps(this.steps);
+    }
+
     public generateReport(): string {
         const overallStatus = this.getOverallStatus();
         const executionDate = this.startTime.toISOString().split('T')[0];
@@ -138,6 +151,34 @@ export class HTMLReporter {
             color: white;
             padding: 20px;
             margin: -20px -20px 20px -20px;
+        }
+        .toggle-substeps {
+            cursor: pointer;
+            margin-right: 5px;
+            display: inline-block;
+            width: 20px;
+            text-align: center;
+        }
+        .toggle-icon {
+            display: inline-block;
+            transition: transform 0.2s;
+            font-size: 12px;
+        }
+        .toggle-icon.expanded {
+            transform: rotate(90deg);
+        }
+        .sub-step {
+            background-color: #f8f9fa;
+        }
+        .sub-step-indent {
+            display: inline-block;
+            width: 20px;
+        }
+        .has-sub-steps {
+            font-weight: normal;
+        }
+        .toggle-substeps {
+            font-weight: bold;
         }
         .header h1 {
             margin: 0 0 20px 0;
@@ -234,6 +275,10 @@ export class HTMLReporter {
         }
         .failed-comment {
             color: #d32f2f;
+        }
+        .sub-step {
+            padding-left: 30px;
+            background-color: #f8f9fa;
         }
         .view-image-link {
             color: #007bff;
@@ -353,25 +398,52 @@ export class HTMLReporter {
             </tr>
         </thead>
         <tbody>
-            ${this.steps.map((step, index) => {
+            ${this.getProcessedSteps().map((step, index) => {
+                const norm = (v?: string) => !v || v === '-' ? 'NA' : v;
                 const commentClass = step.status === 'FAILED' ? 'failed-comment' : '';
-                return `
-            <tr>
-                <td>${index + 1}</td>
-                <td>${step.name}</td>
-                <td>${step.action || '-'}</td>
-                <td class="value-cell">${step.value ? step.value.toString().replace(/\n/g, '<br>') : '-'}</td>
+                const subSteps = step.subSteps || [];
+                const hasSubSteps = subSteps.length > 0;
+                const stepId = `step-${index}`;
+                const mainRow = `
+            <tr class="${hasSubSteps ? 'has-sub-steps' : ''}">
+                <td>
+                    ${hasSubSteps 
+                        ? `<span class="toggle-substeps" onclick="toggleSubSteps(&quot;${stepId}&quot;)">
+                             <span class="toggle-icon">▶</span>
+                           </span>`
+                        : ''}
+                    ${index + 1}
+                </td>
+                <td>${norm(step.name)}</td>
+                <td>${norm(step.action)}</td>
+                <td class="value-cell">${step.value ? norm(step.value.toString().replace(/\n/g, '<br>')) : 'NA'}</td>
                 <td><span class="status-badge ${step.status.toLowerCase()}">${step.status}</span></td>
                 <td>
                     ${step.screenshotData
-                        ? `<a class="view-image-link"
-                             onclick="showScreenshot('data:image/png;base64,${step.screenshotData}')"
-                             href="javascript:void(0);">View Screenshot</a>`
+                        ? `<a class="view-image-link" onclick="showScreenshot('data:image/png;base64,${step.screenshotData}')" href="javascript:void(0);">View Screenshot</a>`
                         : 'N/A'}
                 </td>
-                <td class="comments-cell ${commentClass}">${step.comment || '-'}</td>
+                <td class="comments-cell ${commentClass}">${norm(step.comment)}</td>
                 <td>${step.timestamp}</td>
             </tr>`;
+                
+                const subStepsRows = hasSubSteps ? subSteps.map((subStep, subIndex) => `
+            <tr class="sub-step" data-parent="${stepId}" style="display: none;">
+                <td><span class="sub-step-indent"></span>${index + 1}.${subIndex + 1}</td>
+                <td>${norm(subStep.name)}</td>
+                <td>${norm(subStep.action)}</td>
+                <td class="value-cell">${subStep.value ? norm(subStep.value.toString().replace(/\n/g, '<br>')) : 'NA'}</td>
+                <td><span class="status-badge ${subStep.status.toLowerCase()}">${subStep.status}</span></td>
+                <td>
+                    ${subStep.screenshotData
+                        ? `<a class="view-image-link" onclick="showScreenshot('data:image/png;base64,${subStep.screenshotData}')" href="javascript:void(0);">View Screenshot</a>`
+                        : 'N/A'}
+                </td>
+                <td class="comments-cell">${norm(subStep.comment)}</td>
+                <td>${subStep.timestamp}</td>
+            </tr>`).join('') : '';
+                
+                return mainRow + subStepsRows;
             }).join('')}
         </tbody>
     </table>
@@ -419,6 +491,22 @@ export class HTMLReporter {
         document.getElementById('screenshot-modal').onclick = function(e) {
             if (e.target === this) {
                 closeModal();
+            }
+        }
+
+        function toggleSubSteps(stepId) {
+            const subSteps = document.querySelectorAll('tr[data-parent="' + stepId + '"]');
+            const toggleBtn = document.querySelector('.toggle-substeps[onclick="toggleSubSteps(&quot;' + stepId + '&quot;)"]');
+            const toggleIcon = toggleBtn ? toggleBtn.querySelector('.toggle-icon') : null;
+            
+            let isExpanded = subSteps[0] && subSteps[0].style.display !== 'none';
+            
+            subSteps.forEach(function(subStep) {
+                subStep.style.display = isExpanded ? 'none' : 'table-row';
+            });
+            
+            if (toggleIcon) {
+                toggleIcon.style.transform = isExpanded ? 'rotate(0deg)' : 'rotate(90deg)';
             }
         }
     </script>

@@ -1,0 +1,178 @@
+import { Page, Locator } from '@playwright/test';
+import { DEFAULT_TIMEOUT } from '../config/config';
+import { createLogger } from './logger';
+
+const logger = createLogger('wrapper');
+
+/**
+ * Wrapper class for Playwright Page interactions
+ */
+export class PlaywrightWrapper {
+  public page: Page;
+  
+  constructor(page: Page) {
+    this.page = page;
+  }
+
+  /**
+   * Capture a screenshot of the current page
+   * @returns Base64 encoded screenshot
+   */
+  private async captureScreenshot(): Promise<string> {
+    try {
+      const buffer = await this.page.screenshot();
+      return buffer.toString('base64');
+    } catch (error) {
+      logger.error('Failed to capture screenshot:', error);
+      return '';
+    }
+  }
+  
+  /**
+   * Navigate to a URL
+   * @param url - The URL to navigate to
+   */
+  async navigateTo(url: string): Promise<{screenshotData?: string}> {
+    logger.info(`Navigating to: ${url}`);
+    await this.page.goto(url, { waitUntil: 'load', timeout: DEFAULT_TIMEOUT });
+    const screenshotData = await this.captureScreenshot();
+    return { screenshotData };
+  }
+  
+  /**
+   * Get page title
+   * @returns The page title
+   */
+  async getTitle(): Promise<string> {
+    const title = await this.page.title();
+    logger.info(`Page title: ${title}`);
+    return title;
+  }
+  
+  /**
+   * Get the current URL
+   * @returns The current URL
+   */
+  async getCurrentUrl(): Promise<string> {
+    const url = this.page.url();
+    logger.info(`Current URL: ${url}`);
+    return url;
+  }
+  
+  /**
+   * Click on an element
+   * @param selector - The element selector
+   */
+  async click(selector: string): Promise<{screenshotData?: string}> {
+    logger.info(`Clicking element: ${selector}`);
+    await this.waitForElement(selector);
+    const element = this.page.locator(selector);
+    await element.click();
+    const screenshotData = await this.captureScreenshot();
+    return { screenshotData };
+  }
+  
+  /**
+   * Fill a form field
+   * @param selector - The element selector
+   * @param value - The value to fill
+   */
+  async fill(selector: string, value: string): Promise<{screenshotData?: string}> {
+    logger.info(`Filling element ${selector} with value: ${value}`);
+    await this.waitForElement(selector);
+    const element = this.page.locator(selector);
+    await element.fill(value);
+    const screenshotData = await this.captureScreenshot();
+    return { screenshotData };
+  }
+  
+  /**
+   * Get text content of an element
+   * @param selector - The element selector
+   * @returns The element's text content
+   */
+  async getText(selector: string): Promise<string> {
+    await this.waitForElement(selector);
+    const element = this.page.locator(selector);
+    return await element.innerText();
+  }
+  
+  /**
+   * Check if an element is visible
+   * @param selector - The element selector
+   * @returns True if the element is visible
+   */
+  async isVisible(selector: string): Promise<boolean> {
+    try {
+      await this.waitForElement(selector);
+      const element = this.page.locator(selector);
+      return await element.isVisible();
+    } catch (error) {
+      return false;
+    }
+  }
+  
+  /**
+   * Wait for an element to be present
+   * @param selector - The element selector
+   */
+  private async waitForElement(selector: string): Promise<void> {
+    try {
+      await this.page.waitForSelector(selector, { state: 'visible', timeout: DEFAULT_TIMEOUT });
+    } catch (error) {
+      throw new Error(`Element ${selector} not found: ${error}`);
+    }
+  }
+  
+  /**
+   * Double click on an element
+   * @param selector - The element selector
+   */
+  async doubleClick(selector: string): Promise<{screenshotData?: string}> {
+    logger.info(`Double-clicking element: ${selector}`);
+    await this.waitForElement(selector);
+    const element = this.page.locator(selector);
+    await element.dblclick();
+    const screenshotData = await this.captureScreenshot();
+    return { screenshotData };
+  }
+  
+  /**
+   * Hover over an element
+   * @param selector - The element selector
+   */
+  async hover(selector: string): Promise<{screenshotData?: string}> {
+    logger.info(`Hovering over element: ${selector}`);
+    await this.waitForElement(selector);
+    const element = this.page.locator(selector);
+    await element.hover();
+    const screenshotData = await this.captureScreenshot();
+    return { screenshotData };
+  }
+  
+  /**
+   * Check if an element exists in the DOM
+   * @param selector - The element selector
+   * @returns True if the element exists
+   */
+  async exists(selector: string): Promise<boolean> {
+    const elementCount = await this.page.locator(selector).count();
+    return elementCount > 0;
+  }
+  
+  /**
+   * Wait for a specific condition
+   * @param condition - The condition to wait for
+   * @param timeout - Optional timeout in milliseconds
+   */
+  async waitForCondition(condition: () => Promise<boolean>, timeout: number = DEFAULT_TIMEOUT): Promise<void> {
+    const start = Date.now();
+    while (Date.now() - start < timeout) {
+      if (await condition()) {
+        return;
+      }
+      await this.page.waitForTimeout(100);
+    }
+    throw new Error(`Condition not met within ${timeout}ms`);
+  }
+}

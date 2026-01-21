@@ -1,0 +1,127 @@
+{
+  "uiContacts": [
+    {
+      "Name": "Aurora A",
+      "Birthdate": "2020-01-22",
+      "Email": "hello@gmail.com",
+      "Phone": "812464820",
+      "Address": "hjgadkjh fghfj",
+      "City, State/Province, Postal Code": "jjhjh hghg 546539",
+      "Country": "India"
+    },
+    {
+      "Name": "John Doe",
+      "Birthdate": "1970-01-01",
+      "Email": "jdoe@fake.com",
+      "Phone": "8005555555",
+      "Address": "1 Main St. Apartment A",
+      "City, State/Province, Postal Code": "Anytown KS 12345",
+      "Country": "USA"
+    },
+    {
+      "Name": "Devi SK",
+      "Birthdate": "1991-05-30",
+      "Email": "devi@gmail.com",
+      "Phone": "7439047590",
+      "Address": "dga dfaf",
+      "City, State/Province, Postal Code": "dfadf dfadf 517501",
+      "Country": "India"
+    },
+    {
+      "Name": "jiju inzy",
+      "Birthdate": "2018-10-23",
+      "Email": "jiju@example.com",
+      "Phone": "1234567890",
+      "Address": "",
+      "City, State/Province, Postal Code": "",
+      "Country": ""
+    },
+    {
+      "Name": "mill johnes",
+      "Birthdate": "1987-11-11",
+      "Email": "hello@gmail.com",
+      "Phone": "1235678765",
+      "Address": "new york london",
+      "City, State/Province, Postal Code": "tokyo san fransco 123456",
+      "Country": "USA"
+    }
+  ],
+  "apiContacts": [
+    {
+      "_id": "68ec9c4da95c740015b2acc4",
+      "firstName": "Aurora",
+      "lastName": "A",
+      "birthdate": "2020-01-22",
+      "email": "hello@gmail.com",
+      "phone": "812464820",
+      "street1": "hjgadkjh",
+      "street2": "fghfj",
+      "city": "jjhjh",
+      "stateProvince": "hghg",
+      "postalCode": "546539",
+      "country": "India",
+      "owner": "68d3b4df2e45d900156dfbe3",
+      "__v": 0
+    },
+    {
+      "_id": "68d3b672845c3500155d8b37",
+      "firstName": "John",
+      "lastName": "Doe",
+      "birthdate": "1970-01-01",
+      "email": "jdoe@fake.com",
+      "phone": "8005555555",
+      "street1": "1 Main St.",
+      "street2": "Apartment A",
+      "city": "Anytown",
+      "stateProvince": "KS",
+      "postalCode": "12345",
+      "country": "USA",
+      "owner": "68d3b4df2e45d900156dfbe3",
+      "__v": 0
+    },
+    {
+      "_id": "68d3b5302e45d900156dfbfc",
+      "firstName": "Devi",
+      "lastName": "SK",
+      "birthdate": "1991-05-30",
+      "email": "devi@gmail.com",
+      "phone": "7439047590",
+      "street1": "dga",
+      "street2": "dfaf",
+      "city": "dfadf",
+      "stateProvince": "dfadf",
+      "postalCode": "517501",
+      "country": "India",
+      "owner": "68d3b4df2e45d900156dfbe3",
+      "__v": 0
+    },
+    {
+      "_id": "68d3eba9845c3500155d8e11",
+      "firstName": "jiju",
+      "lastName": "inzy",
+      "birthdate": "2018-10-23",
+      "email": "jiju@example.com",
+      "phone": "1234567890",
+      "owner": "68d3b4df2e45d900156dfbe3",
+      "__v": 0
+    },
+    {
+      "_id": "68d3c07f2e45d900156dfd33",
+      "firstName": "mill",
+      "lastName": "johnes",
+      "birthdate": "1987-11-11",
+      "email": "hello@gmail.com",
+      "phone": "1235678765",
+      "street1": "new york",
+      "street2": "london",
+      "city": "tokyo",
+      "stateProvince": "san fransco",
+      "postalCode": "123456",
+      "country": "USA",
+      "owner": "68d3b4df2e45d900156dfbe3",
+      "__v": 0
+    }
+  ],
+  "mismatches": [],
+  "match": true
+}

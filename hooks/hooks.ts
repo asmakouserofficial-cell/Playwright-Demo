@@ -7,6 +7,8 @@ import { STEP_TIMEOUT, browserOptions, screenshotOptions, videoOptions, traceOpt
 import { createLogger } from '../utils/logger';
 import { CustomWorld } from './custom-world';
 import { HTMLReporter } from '../utils/html-reporter';
+import { onScenarioStart, onStepAdded } from '../utils/reporter-integration';
+
  
 const logger = createLogger('hooks');
 /* export interface CustomWorld extends World {
@@ -22,6 +24,11 @@ const logger = createLogger('hooks');
  
 // Set default timeout
 setDefaultTimeout(STEP_TIMEOUT);
+
+// Ensure sub-step grouping is reset for every scenario
+Before(function () {
+  onScenarioStart();
+});
  
 BeforeAll(async function () {
   logger.info('Setting up test environment');
@@ -43,7 +50,7 @@ AfterAll(async function () {
 Before(async function (this: CustomWorld, { pickle, gherkinDocument }: ITestCaseHookParameter) {
   this.startTime = new Date();
   this.testName = pickle.name.replace(/\s+/g, '-');
- 
+  onScenarioStart();
   // Get feature file name from URI and use it for both the reporter name and feature name
   const featureFilePath = gherkinDocument.uri || '';
   const featureFileName = path.basename(featureFilePath);
@@ -131,43 +138,32 @@ BeforeStep(function (this: CustomWorld, { pickleStep }) {
 AfterStep(async function (this: CustomWorld, { result, pickleStep }) {
   const status = result?.status === Status.PASSED ? 'PASSED' :
                  result?.status === Status.FAILED ? 'FAILED' : 'SKIPPED';
- 
+
   // Extract action and value from the step text and arguments
   const stepParts = pickleStep.text.split(' ');
   let action = '', value = '';
- 
+
   if (stepParts[0].toLowerCase() === 'user') {
-    action = stepParts[1] || ''; // e.g., "clicks", "enters", "navigates"
-   
-    // First try to get the value from scenario outline parameters
+    action = stepParts[1] || '';
     const paramMatch = pickleStep.text.match(/\<([^>]+)\>/);
     if (paramMatch && this.parameters && paramMatch[1] in this.parameters) {
       const paramValue = (this.parameters as Record<string, string>)[paramMatch[1]];
       if (typeof paramValue === 'string') {
         value = paramValue;
       }
-    }
-    // Then try data table argument
-    else if (pickleStep.argument) {
+    } else if (pickleStep.argument) {
       if ('content' in pickleStep.argument && typeof pickleStep.argument.content === 'string') {
         value = pickleStep.argument.content;
       }
-    }
-    // Finally try quoted values in step text
-    else {
+    } else {
       const matches = pickleStep.text.match(/"([^"]+)"/);
       if (matches) {
         value = matches[1];
       }
     }
   }
- 
-  let comment = '';
-  if (status === 'FAILED') {
-    comment = 'Step execution failed. Check test logs for details.';
-  }
- 
-  // Capture screenshot after each step
+
+  // Always try to capture screenshot for parent step (if possible)
   let screenshotData = '';
   if (this.page) {
     try {
@@ -177,14 +173,49 @@ AfterStep(async function (this: CustomWorld, { result, pickleStep }) {
       logger.error('Failed to capture screenshot:', error);
     }
   }
- 
+
+  let comment = '';
+  if (status === 'FAILED') {
+    if (result && result.exception) {
+      if (typeof result.exception === 'string') {
+        comment = result.exception;
+      } else if (result.exception && result.exception.message) {
+        comment = result.exception.message;
+      } else {
+        comment = 'Step execution failed. Check test logs for details.';
+      }
+    } else {
+      comment = 'Step execution failed. Check test logs for details.';
+    }
+    // Add error as a sub-step for this parent step, with screenshot
+    const { SubStep } = require('../utils/step-decorator');
+    SubStep('FAILED: ' + (comment || 'Step execution failed'), 'FAILED', undefined, undefined, comment, screenshotData);
+  }
+
+  // Add the step and notify the sub-step reporter (parent always gets screenshot)
   this.htmlReporter.addStep(pickleStep.text, status, action, value, comment, screenshotData);
+  onStepAdded(this.htmlReporter.getSteps().length - 1);
 });
- 
+
 After(async function (this: CustomWorld, scenario) {
   this.htmlReporter.setEndTime(new Date());
   logger.info(`Finishing scenario: ${this.testName}`);
- 
+
+  // If scenario failed in After, patch last step to FAILED
+  if (scenario.result?.status === Status.FAILED && this.htmlReporter.getSteps().length > 0) {
+    const steps = this.htmlReporter.getSteps();
+    const lastStep = steps[steps.length - 1];
+    if (lastStep.status !== 'FAILED') {
+      lastStep.status = 'FAILED';
+      let errMsg = 'Scenario failed in After hook.';
+      if (scenario.result?.exception) {
+        if (typeof scenario.result.exception === 'string') errMsg = scenario.result.exception;
+        else if (scenario.result.exception && scenario.result.exception.message) errMsg = scenario.result.exception.message;
+      }
+      lastStep.comment = errMsg;
+    }
+  }
+
   // Get the most recent video file
   const videoDir = 'reports/videos';
   try {

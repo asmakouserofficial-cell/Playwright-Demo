@@ -27,6 +27,17 @@ export class ContactListPage extends BasePage {
     await this.wrapper.click(this.loginButton);
   }
 
+  /**
+   * Convenience: perform the UI login flow (fill email, fill password, click login)
+   */
+  async login(email: string, password: string) {
+    await this.fillEmail(email);
+    await this.fillPassword(password);
+    await this.clickLogin();
+    // small wait to allow table to render if the app navigates/updates the page
+    await this.wrapper.page.waitForTimeout(500);
+  }
+
   // Extract contact rows from the UI table and return as array of objects
   async extractContacts(): Promise<Record<string, string>[]> {
     const logger = console; // small fallback logger - main tests use custom logger

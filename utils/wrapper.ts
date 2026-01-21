@@ -142,6 +142,16 @@ export class PlaywrightWrapper {
   }
   
   /**
+   * Take a screenshot and return it as base64 data
+   * @returns The screenshot as base64 string
+   */
+  async takeScreenshotBase64(): Promise<string> {
+    logger.info('Taking screenshot as base64');
+    const buffer = await this.page.screenshot({ type: 'png' });
+    return buffer.toString('base64');
+  }
+  
+  /**
    * Get text from an element
    * @param selector - The element selector
    * @returns The element text
